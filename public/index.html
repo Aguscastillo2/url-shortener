@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acortador de URLs - freeCodeCamp</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 3rem 0;
+            margin-bottom: 2rem;
+            border-radius: 0 0 10px 10px;
+        }
+        .card {
+            border: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+            border-radius: 10px;
+        }
+        .card-header {
+            background-color: #fff;
+            border-bottom: 2px solid #f0f0f0;
+            font-weight: 600;
+        }
+        .form-control:focus {
+            border-color: #764ba2;
+            box-shadow: 0 0 0 0.25rem rgba(118, 75, 162, 0.25);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+        code {
+            background-color: #f8f9fa;
+            padding: 0.2rem 0.4rem;
+            border-radius: 3px;
+            color: #d63384;
+        }
+        .example-box {
+            background-color: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+        .result-box {
+            background-color: #e8f4fd;
+            border-left: 4px solid #2196F3;
+            padding: 1rem;
+            margin-top: 1rem;
+            display: none;
+        }
+        .footer {
+            margin-top: 3rem;
+            padding: 1rem 0;
+            text-align: center;
+            color: #6c757d;
+            border-top: 1px solid #dee2e6;
+        }
+    </style>
+</head>
+<body>
+    <div class="header text-center">
+        <div class="container">
+            <h1 class="display-4 fw-bold">🔗 Acortador de URLs</h1>
+            <p class="lead">Microservicio para freeCodeCamp - Backend Certification</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Formulario para acortar URLs -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">📝 Crear una URL corta</h5>
+            </div>
+            <div class="card-body">
+                <p>Ingresa una URL válida en el formulario para obtener su versión corta.</p>
+                
+                <form id="urlForm">
+                    <div class="mb-3">
+                        <label for="urlInput" class="form-label">URL para acortar:</label>
+                        <input type="text" class="form-control form-control-lg" 
+                               id="urlInput" 
+                               placeholder="https://www.ejemplo.com"
+                               required>
+                        <div class="form-text">
+                            La URL debe comenzar con http:// o https://
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <span id="submitText">Crear URL corta</span>
+                        <span id="loadingSpinner" class="spinner-border spinner-border-sm" role="status" aria-hidden="true" style="display: none;"></span>
+                    </button>
+                </form>
+
+                <div id="result" class="result-box">
+                    <h6>✅ URL creada exitosamente:</h6>
+                    <p><strong>URL original:</strong> <span id="originalUrl" class="text-break"></span></p>
+                    <p><strong>URL corta:</strong> 
+                        <code id="shortUrl"></code>
+                        <button class="btn btn-sm btn-outline-success ms-2" onclick="copyToClipboard()">📋 Copiar</button>
+                    </p>
+                    <p><strong>Prueba la redirección:</strong> 
+                        <a id="testLink" href="#" target="_blank" class="btn btn-sm btn-outline-primary ms-2">🔗 Probar enlace</a>
+                    </p>
+                </div>
+
+                <div id="error" class="result-box" style="background-color: #fde8e8; border-left-color: #f44336; display: none;">
+                    <h6>❌ Error:</h6>
+                    <p id="errorMessage"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instrucciones de uso -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="mb-0">📖 Cómo usar la API</h5>
+                    </div>
+                    <div class="card-body">
+                        <h6>1. Crear URL corta (POST):</h6>
+                        <div class="example-box">
+                            <p><strong>Endpoint:</strong> <code>POST /api/shorturl</code></p>
+                            <p><strong>Body (x-www-form-urlencoded):</strong></p>
+                            <p><code>url=https://www.freecodecamp.org</code></p>
+                            <p><strong>Respuesta exitosa:</strong></p>
+                            <pre class="bg-dark text-light p-2 rounded">{
+  "original_url": "https://www.freecodecamp.org",
+  "short_url": 1
+}</pre>
+                        </div>
+
+                        <h6 class="mt-3">2. URL inválida:</h6>
+                        <div class="example-box">
+                            <p><strong>Respuesta de error:</strong></p>
+                            <pre class="bg-dark text-light p-2 rounded">{
+  "error": "invalid url"
+}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="mb-0">🔄 Usar URL corta</h5>
+                    </div>
+                    <div class="card-body">
+                        <h6>Redirigir a URL original (GET):</h6>
+                        <div class="example-box">
+                            <p><strong>Endpoint:</strong> <code>GET /api/shorturl/&lt;short_url&gt;</code></p>
+                            <p><strong>Ejemplo:</strong></p>
+                            <p>Visita: <code>/api/shorturl/1</code></p>
+                            <p>Serás redirigido automáticamente a: <br>
+                            <code>https://www.freecodecamp.org</code></p>
+                        </div>
+
+                        <h6 class="mt-3">📋 Pruebas con curl:</h6>
+                        <div class="example-box">
+                            <p><strong>Crear URL corta:</strong></p>
+                            <pre class="bg-dark text-light p-2 rounded">curl -X POST http://localhost:3000/api/shorturl \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "url=https://www.google.com"</pre>
+                            
+                            <p class="mt-2"><strong>Probar redirección:</strong></p>
+                            <pre class="bg-dark text-light p-2 rounded">curl -v http://localhost:3000/api/shorturl/1</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Requisitos del proyecto -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">✅ Requisitos de freeCodeCamp</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="req1" checked disabled>
+                            <label class="form-check-label" for="req1">
+                                Puedo POST una URL a <code>/api/shorturl</code> y obtener una respuesta JSON con propiedades <code>original_url</code> y <code>short_url</code>
+                            </label>
+                        </div>
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="req2" checked disabled>
+                            <label class="form-check-label" for="req2">
+                                Cuando visito <code>/api/shorturl/&lt;short_url&gt;</code>, seré redirigido a la URL original
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="req3" checked disabled>
+                            <label class="form-check-label" for="req3">
+                                Si paso una URL inválida que no sigue el formato <code>http(s)://www.example.com(/more)</code>, obtendré un JSON <code>{"error":"invalid url"}</code>
+                            </label>
+                        </div>
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="req4" checked disabled>
+                            <label class="form-check-label" for="req4">
+                                Todos los requisitos funcionales están implementados
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="container">
+            <p>Microservicio de Acortamiento de URL - Proyecto para freeCodeCamp Back End Development and APIs</p>
+            <p class="text-muted">Hecho con ❤️ usando Node.js y Express</p>
+        </div>
+    </div>
+
+    <script>
+        // Manejar el envío del formulario
+        document.getElementById('urlForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const urlInput = document.getElementById('urlInput').value.trim();
+            const submitBtn = document.querySelector('#submitText');
+            const spinner = document.querySelector('#loadingSpinner');
+            
+            // Mostrar spinner de carga
+            submitBtn.textContent = 'Procesando...';
+            spinner.style.display = 'inline-block';
+            
+            // Ocultar resultados anteriores
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+            
+            try {
+                // Enviar la petición POST al servidor
+                const response = await fetch('/api/shorturl', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `url=${encodeURIComponent(urlInput)}`
+                });
+                
+                const data = await response.json();
+                
+                // Restaurar botón
+                submitBtn.textContent = 'Crear URL corta';
+                spinner.style.display = 'none';
+                
+                if (data.error) {
+                    // Mostrar error
+                    document.getElementById('errorMessage').textContent = data.error;
+                    document.getElementById('error').style.display = 'block';
+                } else {
+                    // Mostrar éxito
+                    document.getElementById('originalUrl').textContent = data.original_url;
+                    document.getElementById('shortUrl').textContent = `/api/shorturl/${data.short_url}`;
+                    document.getElementById('testLink').href = `/api/shorturl/${data.short_url}`;
+                    document.getElementById('result').style.display = 'block';
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                submitBtn.textContent = 'Crear URL corta';
+                spinner.style.display = 'none';
+                
+                document.getElementById('errorMessage').textContent = 'Error de conexión con el servidor';
+                document.getElementById('error').style.display = 'block';
+            }
+        });
+        
+        // Función para copiar al portapapeles
+        function copyToClipboard() {
+            const shortUrl = document.getElementById('shortUrl').textContent;
+            const fullUrl = window.location.origin + shortUrl;
+            
+            navigator.clipboard.writeText(fullUrl).then(() => {
+                alert('URL copiada al portapapeles: ' + fullUrl);
+            });
+        }
+        
+        // Ejemplo de URL para probar
+        document.getElementById('urlInput').addEventListener('click', function() {
+            if (this.value === '') {
+                this.value = 'https://www.freecodecamp.org';
+            }
+        });
+    </script>
+</body>
+</html>
